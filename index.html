@@ -105,6 +105,15 @@ select:focus,input:focus,textarea:focus{outline:none;border-color:var(--fialova)
 .historia-polozka:hover{border-color:var(--fialova)}
 .mini{display:flex;gap:3px}.mini i{width:14px;height:22px;border-radius:4px;display:block}
 .prehlad-riadok{align-items:flex-start}
+.vyber-mriezka{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.vyber-btn{display:flex;flex-direction:column;align-items:center;gap:4px;border:3px solid #EEE;border-radius:18px;background:#fff;padding:14px 10px;font:inherit;font-weight:800;color:var(--text);cursor:pointer}
+.vyber-btn .ikona{font-size:2rem}.vyber-btn.vybrana{border-color:var(--fialova);background:var(--fialova-sv)}
+.prepinac{border:none;border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer;min-width:150px}
+.prepinac.zap{background:#E2F8F2;color:#0F7A63}.prepinac.vyp{background:#F1EEFB;color:var(--sivy)}
+.tema-riadok{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #EEE;flex-wrap:wrap}
+details.kody-trieda{border:1px solid #EEE;border-radius:14px;padding:10px 14px;margin:8px 0}
+details.kody-trieda summary{cursor:pointer;font-weight:800;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.kody-zoznam{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.kody-zoznam span{background:#F6F3FF;border-radius:8px;padding:3px 8px;font-weight:700;font-size:.85rem}
 /* učiteľ */
 .hlavicka-uc{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .filtre{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
@@ -155,15 +164,10 @@ input.vyber{width:18px;height:18px;padding:0;accent-color:var(--fialova)}
 
 <script>
 /* =========================================================
-   NASTAVENIA – tu upravte údaje pre svoju triedu a celok
+   NASTAVENIA – témy, kritériá a pripojenie
    ========================================================= */
 const SUPABASE_URL = 'https://vsfeeswjzdhfldswtefr.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_QfQl9Ecx7AS_gttfUzTuJw_yMkEFtKS';
-
-const PREDMET = 'Biológia';
-const ROCNIK = '7. ročník';
-const CELOK = 'Bunka – základ života';
-const TRIEDY = ['Webinár', '7.A', '7.B'];
 
 // Tvar kódu žiaka: 3 písmená, pomlčka, 2 číslice (napr. KTR-47)
 const KOD_TVAR = /^[A-Z]{3}-[0-9]{2}$/;
@@ -172,7 +176,10 @@ const KOD_PRIKLAD = 'KTR-47';
 // Typy otázok: 'smajliky', 'semafor', 'rebrik', 'teplomer', 'zoznam'
 // urovne = vlastné texty úrovní 1 – 4 (od najnižšej po najvyššiu); zoznam má polozky
 // dokaz = nepovinná krátka otázka „Ukáž, že to vieš“
-const KRITERIA = [
+// id témy sa po spustení nemení (podľa neho sa témy otvárajú v učiteľskej sekcii)
+const TEMY = [
+  { id: 'bio7-bunka', predmet: 'Biológia', rocnik: '7. ročník', nazov: 'Bunka – základ života', kriteria: [
+
   { id: 'K1', nazov: 'Stavba bunky', typ: 'zoznam',
     text: 'Ktoré časti bunky vieš pomenovať a povedať, na čo slúžia?',
     polozky: ['bunková membrána', 'cytoplazma', 'jadro', 'mitochondrie'],
@@ -211,15 +218,96 @@ const KRITERIA = [
     rada1: 'Pozri si vzorový nákres v učebnici: kreslí sa ceruzkou, bez tieňovania a s popisom.',
     rada2: 'Pri ďalšom nákrese si skontroluj názov, zväčšenie a popis všetkých viditeľných častí.',
     pochvala: 'Skvelé! Tvoj nákres môže poslúžiť ako vzor pre ostatných.' },
+  ] },
+  { id: 'geo6-azia', predmet: 'Geografia', rocnik: '6. ročník', nazov: 'Ázia – poloha a povrch', kriteria: [
+    { id: 'K1', nazov: 'Poloha Ázie', typ: 'semafor',
+      text: 'Ako vieš opísať polohu Ázie?',
+      urovne: ['Neviem ukázať Áziu na mape.', 'Áziu nájdem, ale neviem opísať jej polohu.', 'Opíšem polohu Ázie voči svetadielom a oceánom.', 'Polohu Ázie opíšem aj pomocou rovnobežiek a poludníkov.'],
+      dokaz: 'Napíš, ktoré oceány obmývajú Áziu.',
+      rada1: 'Nájdi Áziu na mape sveta a ukáž, ktoré svetadiely a oceány s ňou susedia.',
+      rada2: 'Vyskúšaj opísať polohu Ázie spolužiakovi tak, aby ju podľa tvojho opisu našiel na mape.',
+      pochvala: 'Výborne! Zisti, cez ktoré pologule Ázia zasahuje.' },
+    { id: 'K2', nazov: 'Hranica Európy a Ázie', typ: 'zoznam',
+      text: 'Čo z hranice medzi Európou a Áziou vieš ukázať na mape?',
+      polozky: ['pohorie Ural', 'rieka Ural', 'Kaspické more', 'Kaukaz', 'Bospor a Dardanely'],
+      rada1: 'Prejdi si hranicu Európy a Ázie prstom na mape od severu po juh a nahlas pomenuj každú časť.',
+      rada2: 'Nakresli si zjednodušenú mapku hranice a doplň názvy, ktoré ti chýbajú.',
+      pochvala: 'Skvelé! Zisti, ktoré štáty ležia v Európe aj v Ázii.' },
+    { id: 'K3', nazov: 'Pohoria Ázie', typ: 'rebrik',
+      text: 'Na ktorom schodíku si pri pohoriach Ázie?',
+      urovne: ['Nepoznám žiadne ázijské pohorie.', 'Poznám Himaláje, ale neviem ich nájsť na mape.', 'Ukážem na mape hlavné pohoria Ázie.', 'Viem vysvetliť, ako vznikli Himaláje.'],
+      rada1: 'Vyhľadaj na mape Himaláje, Ural a Kaukaz a zapíš si ich do zošita.',
+      rada2: 'Precvič si slepú mapu: doplň názvy hlavných pohorí bez atlasu.',
+      pochvala: 'Výborne! Zisti, prečo Himaláje stále rastú.' },
+    { id: 'K4', nazov: 'Nížiny a náhorné plošiny', typ: 'teplomer',
+      text: 'Ako veľmi sa vyznáš v nížinách a náhorných plošinách Ázie? Nastav teplomer.',
+      urovne: ['Neviem, čo je nížina a náhorná plošina.', 'Rozumiem pojmom, ale neviem uviesť príklad.', 'Nájdem na mape aspoň dve nížiny a jednu náhornú plošinu.', 'Porovnám nížiny a náhorné plošiny podľa výšky a využitia.'],
+      rada1: 'Zopakuj si farby na fyzickej mape: zelená znamená nížinu, hnedá vyššie položené územie.',
+      rada2: 'Nájdi na mape Západosibírsku nížinu a Tibetskú náhornú plošinu a porovnaj ich výšku.',
+      pochvala: 'Skvelé! Zisti, kde v Ázii žije najviac ľudí a prečo práve tam.' },
+    { id: 'K5', nazov: 'Práca s mapou', typ: 'smajliky',
+      text: 'Ako ti ide práca s mapou Ázie?',
+      urovne: ['Na mape sa strácam.', 'S pomocou nájdem, čo hľadám.', 'Samostatne nájdem pohoria, nížiny aj púšte.', 'Z mapy viem vyčítať nadmorskú výšku a porovnať územia.'],
+      dokaz: 'Ktorý vrch je najvyšší v Ázii a zároveň na celom svete?',
+      rada1: 'Pracuj s atlasom vo dvojici: jeden hľadá, druhý kontroluje.',
+      rada2: 'Precvič si vyhľadávanie podľa registra v atlase a podľa súradníc.',
+      pochvala: 'Výborne! Vymysli pre spolužiakov 3 otázky, na ktoré sa dá odpovedať iba z mapy.' },
+    { id: 'K6', nazov: 'Extrémy povrchu', typ: 'zoznam',
+      text: 'Ktoré extrémy povrchu Ázie vieš nájsť na mape a opísať?',
+      polozky: ['Mount Everest', 'Mŕtve more', 'Tibetská náhorná plošina', 'púšť Gobi'],
+      rada1: 'Vyhľadaj každý extrém na mape a napíš k nemu jednu vetu, čím je výnimočný.',
+      rada2: 'Zoraď extrémy podľa nadmorskej výšky od najvyššieho po najnižší.',
+      pochvala: 'Super! Porovnaj ázijské extrémy s extrémami Európy.' },
+  ] },
+  { id: 'inf6-algoritmy', predmet: 'Informatika', rocnik: '6. ročník', nazov: 'Algoritmy', kriteria: [
+    { id: 'K1', nazov: 'Čo je algoritmus', typ: 'smajliky',
+      text: 'Ako vieš vysvetliť, čo je algoritmus?',
+      urovne: ['Neviem, čo je algoritmus.', 'Viem, že je to postup, ale neviem uviesť príklad.', 'Vysvetlím, čo je algoritmus, a uvediem príklad z bežného života.', 'Viem povedať, čím sa algoritmus líši od obyčajného návodu.'],
+      dokaz: 'Napíš príklad algoritmu z bežného života.',
+      rada1: 'Napíš si presný postup, ako si ráno pripravíš desiatu, krok za krokom.',
+      rada2: 'Porovnaj recept s algoritmom: je každý krok jednoznačný?',
+      pochvala: 'Výborne! Nájdi návod, ktorý nie je algoritmom, a vysvetli prečo.' },
+    { id: 'K2', nazov: 'Postupnosť príkazov', typ: 'rebrik',
+      text: 'Na ktorom schodíku si pri skladaní postupnosti príkazov?',
+      urovne: ['Neviem zoradiť príkazy do správneho poradia.', 'Poradie zvládnem, keď mi niekto pomôže.', 'Zostavím postupnosť príkazov bez pomoci.', 'Nájdem a opravím chybu v cudzej postupnosti.'],
+      rada1: 'Vyskúšaj úlohu s robotom na papieri: každý príkaz si nahlas prečítaj a urob.',
+      rada2: 'Zostav postupnosť a daj ju spolužiakovi otestovať.',
+      pochvala: 'Skvelé! Priprav pre spolužiaka úlohu so schovanou chybou.' },
+    { id: 'K3', nazov: 'Opakovanie (cyklus)', typ: 'semafor',
+      text: 'Ako ti ide používanie opakovania v programe?',
+      urovne: ['Neviem, kedy použiť opakovanie.', 'Opakovanie rozpoznám, ale samostatne ho nepoužijem.', 'Použijem opakovanie, aby bol program kratší.', 'Viem vysvetliť, koľkokrát sa cyklus vykoná.'],
+      dokaz: 'Koľkokrát sa vykoná príkaz vo vnútri „opakuj 4-krát“, ak je celý vložený do „opakuj 3-krát“?',
+      rada1: 'Nájdi v programe príkazy, ktoré sa opakujú, a zakrúžkuj ich.',
+      rada2: 'Prepíš dlhý program bez opakovania na kratší s opakovaním.',
+      pochvala: 'Výborne! Vyskúšaj vnorené opakovanie a predpovedz, čo program nakreslí.' },
+    { id: 'K4', nazov: 'Podmienky', typ: 'teplomer',
+      text: 'Ako veľmi sa vyznáš v podmienkach („ak – tak“)? Nastav teplomer.',
+      urovne: ['Neviem, čo je podmienka.', 'Rozumiem „ak – tak“, ale neviem ju použiť.', 'Použijem podmienku v programe.', 'Použijem podmienku aj s „inak“ a viem ju otestovať.'],
+      rada1: 'Vymysli 3 vety typu „Ak prší, tak si vezmem dáždnik“.',
+      rada2: 'Doplň do hotového programu jednu podmienku a otestuj obe možnosti.',
+      pochvala: 'Super! Skús podmienku spojiť s opakovaním.' },
+    { id: 'K5', nazov: 'Hľadanie chýb', typ: 'zoznam',
+      text: 'Čo už robíš, keď program nefunguje?',
+      polozky: ['spustím program a sledujem, čo robí', 'nájdem miesto, kde sa správa inak', 'opravím chybu a program otestujem znova', 'vysvetlím, prečo chyba vznikla'],
+      rada1: 'Spúšťaj program po menších častiach a sleduj, kde sa správa inak, ako čakáš.',
+      rada2: 'Po oprave program vždy otestuj znova, aj keď sa zdá, že funguje.',
+      pochvala: 'Výborne! Pomôž spolužiakovi nájsť chybu, ale riešenie mu neprezraď.' },
+    { id: 'K6', nazov: 'Zápis algoritmu', typ: 'zoznam',
+      text: 'Akými spôsobmi vieš zapísať algoritmus?',
+      polozky: ['slovne', 'pomocou obrázkov alebo šípok', 'v blokovom programovacom prostredí', 'pomocou vývojového diagramu'],
+      rada1: 'Zapíš jednoduchý postup slovne a potom ho prekresli šípkami.',
+      rada2: 'Vyskúšaj zapísať ten istý algoritmus dvoma rôznymi spôsobmi.',
+      pochvala: 'Skvelé! Zisti, ako vyzerá algoritmus zapísaný v textovom programovacom jazyku.' },
+  ] },
 ];
 
-const POMOHLO = ['vysvetlenie učiteľa', 'pokusy a pozorovanie', 'práca vo dvojici alebo v skupine', 'poznámky z hodiny', 'pracovné listy', 'videá a animácie', 'opakovanie doma', 'otázky spolužiakom'];
+const POMOHLO = ['vysvetlenie učiteľa', 'praktické úlohy a pokusy', 'práca vo dvojici alebo v skupine', 'poznámky z hodiny', 'pracovné listy', 'videá a animácie', 'opakovanie doma', 'otázky spolužiakom'];
 
 const POCASIE = [
   { h: 1, ikona: '⛈️', nazov: 'Búrka', text: 'Bolo to pre mňa veľmi ťažké.' },
   { h: 2, ikona: '☁️', nazov: 'Zamračené', text: 'Veľa vecí mi ešte nie je jasných.' },
   { h: 3, ikona: '⛅', nazov: 'Polojasno', text: 'Väčšinu zvládam, niečo ešte doladím.' },
-  { h: 4, ikona: '☀️', nazov: 'Slnečno', text: 'Cítim sa v tomto celku isto.' },
+  { h: 4, ikona: '☀️', nazov: 'Slnečno', text: 'Cítim sa v tejto téme isto.' },
 ];
 /* ========================================================= */
 
@@ -230,9 +318,15 @@ const SKALA = [
   { h: 4, smajl: '😄', text: 'Zvládam s istotou' },
 ];
 const FARBY = { 1: '#FF6B6B', 2: '#FFA94D', 3: '#8BD17C', 4: '#2EC4B6' };
+const IKONY_PREDMETOV = { 'Biológia': '🔬', 'Geografia': '🌍', 'Informatika': '💻', 'Chémia': '⚗️', 'Fyzika': '🧲', 'Matematika': '📐', 'Dejepis': '🏛️' };
 const kluc = k => `${k.id} ${k.nazov}`;
 const smajl = h => (SKALA.find(s => s.h === Number(h)) || {}).smajl || '–';
 const pocasie = h => POCASIE.find(p => p.h === Number(h));
+const celokTemy = t => `${t.predmet}, ${t.rocnik}: ${t.nazov}`;
+const temaPodlaId = id => TEMY.find(t => t.id === id);
+const temaZaznamu = r => temaPodlaId(r.tema) || TEMY.find(t => celokTemy(t) === r.celok || t.nazov === r.celok);
+const temaPodlaCelku = c => TEMY.find(t => celokTemy(t) === c || t.nazov === c);
+const krit = (tema, kl) => tema && tema.kriteria.find(k => kluc(k) === kl);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const normKod = s => {
   let k = String(s || '').toUpperCase().replace(/\s+/g, '').replace(/[–—_]/g, '-').slice(0, 20);
@@ -241,7 +335,7 @@ const normKod = s => {
 };
 const datum = d => new Date(d).toLocaleString('sk-SK', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const urovenZoznamu = (pocet, n) => pocet === 0 ? 1 : Math.min(4, 1 + Math.round(3 * pocet / n));
-const krit = kl => KRITERIA.find(k => kluc(k) === kl);
+const cisloRocnika = r => parseInt(r, 10) || 0;
 
 let db = null;
 try { db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { console.error(e); }
@@ -251,49 +345,94 @@ const obal = document.getElementById('obal');
 const hore = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
 /* ---------------- ŽIACKA ČASŤ ---------------- */
-const stav = {};
+const stav = { kod: '', trieda: '', tema: null, otvorene: [], volba: { predmet: '', rocnik: '', tema: '' } };
 function novyStav() {
   Object.assign(stav, { krok: 0, hodnotenia: {}, zaskrtnute: {}, dokazy: {}, pocit: 0, pomohlo: [], najtazsie: '', ciel: '', cielAko: '', otazka: '', odoslane: false, zaznam: null });
 }
-novyStav(); stav.trieda = ''; stav.kod = '';
-const POCET_KROKOV = KRITERIA.length + 2;
+novyStav();
+const kriteria = () => stav.tema.kriteria;
+const pocetKrokov = () => kriteria().length + 2;
 
 function uvod(chyba = '') {
   obal.classList.remove('siroky');
   app.innerHTML = `
   <div class="karta">
-    <span class="stitok">${esc(PREDMET)} · ${esc(ROCNIK)}</span>
-    <h1>${esc(CELOK)}</h1>
-    <p>Toto nie je písomka ani známka. 🙂 Ohodnoť sám seba, ako zvládaš jednotlivé ciele tohto celku. Na konci dostaneš odporúčania, na čo sa zamerať.</p>
-    <label for="trieda">Tvoja trieda</label>
-    <select id="trieda"><option value="">– vyber triedu –</option>${TRIEDY.map(t => `<option ${t === stav.trieda ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+    <span class="stitok">Sebahodnotenie</span>
+    <h1>Ahoj! 👋</h1>
+    <p>Toto nie je písomka ani známka. 🙂 Ohodnotíš sám seba, ako zvládaš ciele témy, a dostaneš odporúčania, na čo sa zamerať.</p>
     <label for="kod">Tvoj kód od učiteľa</label>
-    <input id="kod" placeholder="napr. ${KOD_PRIKLAD}" maxlength="20" value="${esc(stav.kod)}" autocomplete="off">
-    <div class="pomoc">Nepíš svoje meno. Kód ti dal učiteľ. Vďaka nemu sa môžeš vrátiť k svojim výsledkom.</div>
+    <input id="kod" placeholder="napr. ${KOD_PRIKLAD}" maxlength="20" value="${esc(stav.kod)}" autocomplete="off" autocapitalize="characters">
+    <div class="pomoc">Nepíš svoje meno. Kód nájdeš na svojej kartičke.</div>
     <div class="info">🔒 Tvoje odpovede sa odošlú bez mena. Vidí ich iba tvoj učiteľ a ty pod svojím kódom.</div>
     ${chyba ? `<div class="chyba">${esc(chyba)}</div>` : ''}
-    <div class="riadok-tl">
-      <button class="btn btn-druhe" id="historia">📚 Moje predchádzajúce výsledky</button>
-      <button class="btn btn-hlavne" id="zacat">Začať ➜</button>
-    </div>
+    <div class="riadok-tl"><span></span><button class="btn btn-hlavne" id="dalej">Pokračovať ➜</button></div>
   </div>
   <div class="paticka"><button id="ucitel">Vstup pre učiteľa</button></div>`;
-  const over = () => {
-    stav.trieda = document.getElementById('trieda').value;
-    stav.kod = normKod(document.getElementById('kod').value);
-    if (!stav.trieda) { uvod('Vyber, prosím, svoju triedu.'); return false; }
-    if (!stav.kod) { uvod('Zadaj, prosím, kód, ktorý ti dal učiteľ.'); return false; }
-    if (!KOD_TVAR.test(stav.kod)) { uvod(`Kód „${stav.kod}“ nemá správny tvar. Má mať 3 písmená, pomlčku a 2 číslice, napríklad ${KOD_PRIKLAD}. Skontroluj ho na svojej kartičke.`); return false; }
-    return true;
+  const kod = document.getElementById('kod');
+  kod.onkeydown = e => { if (e.key === 'Enter') document.getElementById('dalej').click(); };
+  document.getElementById('dalej').onclick = async () => {
+    stav.kod = normKod(kod.value);
+    if (!stav.kod) return uvod('Zadaj, prosím, kód, ktorý ti dal učiteľ.');
+    if (!KOD_TVAR.test(stav.kod)) return uvod(`Kód „${stav.kod}“ nemá správny tvar. Má mať 3 písmená, pomlčku a 2 číslice, napríklad ${KOD_PRIKLAD}. Skontroluj ho na svojej kartičke.`);
+    const tl = document.getElementById('dalej'); tl.disabled = true; tl.textContent = 'Overujem…';
+    try {
+      if (!db) throw new Error('offline');
+      const [{ data: trieda, error: e1 }, { data: temy, error: e2 }] = await Promise.all([
+        db.rpc('over_kod', { p_kod: stav.kod }),
+        db.from('temy_stav').select('tema').eq('otvorena', true),
+      ]);
+      if (e1 || e2) throw e1 || e2;
+      if (!trieda) return uvod(`Kód „${stav.kod}“ nepoznám. Skontroluj ho na kartičke, prípadne sa obráť na učiteľa.`);
+      stav.trieda = trieda;
+      stav.otvorene = (temy || []).map(t => t.tema).filter(id => temaPodlaId(id));
+      vyberTemy();
+    } catch (e) { console.error(e); uvod('Nepodarilo sa spojiť so serverom. Skontroluj pripojenie na internet a skús to znova.'); }
   };
-  document.getElementById('zacat').onclick = () => { if (over()) { novyStav(); krok(); } };
-  document.getElementById('historia').onclick = () => { if (over()) historia(); };
   document.getElementById('ucitel').onclick = ucitelVstup;
 }
 
+function vyberTemy() {
+  hore();
+  const dostupne = TEMY.filter(t => stav.otvorene.includes(t.id));
+  const v = stav.volba;
+  const predmety = [...new Set(dostupne.map(t => t.predmet))].sort((a, b) => a.localeCompare(b, 'sk'));
+  if (predmety.length === 1) v.predmet = predmety[0];
+  if (!predmety.includes(v.predmet)) { v.predmet = ''; v.rocnik = ''; v.tema = ''; }
+  const rocniky = [...new Set(dostupne.filter(t => t.predmet === v.predmet).map(t => t.rocnik))].sort((a, b) => cisloRocnika(a) - cisloRocnika(b));
+  if (rocniky.length === 1) v.rocnik = rocniky[0];
+  if (!rocniky.includes(v.rocnik)) { v.rocnik = ''; v.tema = ''; }
+  const temy = dostupne.filter(t => t.predmet === v.predmet && t.rocnik === v.rocnik);
+  if (temy.length === 1) v.tema = temy[0].id;
+  if (!temy.some(t => t.id === v.tema)) v.tema = '';
+  app.innerHTML = `
+  <div class="karta">
+    <span class="stitok">${esc(stav.kod)} · ${esc(stav.trieda)}</span>
+    <h1>Čo budeš hodnotiť?</h1>
+    ${!dostupne.length ? '<div class="info">Učiteľ zatiaľ neotvoril žiadnu tému. Skús to neskôr.</div>' : `
+    <label>1. Predmet</label>
+    <div class="vyber-mriezka">${predmety.map(p => `<button class="vyber-btn ${v.predmet === p ? 'vybrana' : ''}" data-p="${esc(p)}"><span class="ikona">${IKONY_PREDMETOV[p] || '📘'}</span>${esc(p)}</button>`).join('')}</div>
+    ${v.predmet ? `<label>2. Ročník</label>
+    <div class="vyber-mriezka">${rocniky.map(r => `<button class="vyber-btn ${v.rocnik === r ? 'vybrana' : ''}" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''}
+    ${v.rocnik ? `<label>3. Téma</label>
+    <div class="ciele">${temy.map(t => `<button class="ciel-btn ${v.tema === t.id ? 'vybrana' : ''}" data-t="${esc(t.id)}">📖 ${esc(t.nazov)}</button>`).join('')}</div>` : ''}`}
+    <div class="riadok-tl">
+      <button class="btn btn-druhe" id="spat">⬅ Späť</button>
+      <button class="btn btn-druhe" id="historia">📚 Moje výsledky</button>
+      <button class="btn btn-hlavne" id="zacat" ${v.tema ? '' : 'disabled'}>Začať ➜</button>
+    </div>
+  </div>`;
+  app.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { v.predmet = b.dataset.p; v.rocnik = ''; v.tema = ''; vyberTemy(); });
+  app.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { v.rocnik = b.dataset.r; v.tema = ''; vyberTemy(); });
+  app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { v.tema = b.dataset.t; vyberTemy(); });
+  document.getElementById('spat').onclick = () => uvod();
+  document.getElementById('historia').onclick = historia;
+  document.getElementById('zacat').onclick = () => { stav.tema = temaPodlaId(v.tema); novyStav(); krok(); };
+}
+
 function hlavickaKroku(nadpis) {
-  const pct = Math.round(stav.krok / POCET_KROKOV * 100);
-  return `<div style="display:flex;justify-content:space-between;font-weight:800;color:var(--sivy)"><span>${esc(nadpis)}</span><span>${stav.krok + 1}/${POCET_KROKOV}</span></div>
+  const pct = Math.round(stav.krok / pocetKrokov() * 100);
+  return `<div class="pomoc" style="margin:0 0 4px;font-weight:700">${esc(stav.tema.predmet)} · ${esc(stav.tema.nazov)}</div>
+    <div style="display:flex;justify-content:space-between;font-weight:800;color:var(--sivy)"><span>${esc(nadpis)}</span><span>${stav.krok + 1}/${pocetKrokov()}</span></div>
     <div class="postup"><div style="width:${pct}%"></div></div>`;
 }
 const navigacia = (povolene, text = 'Ďalej ➜') => `<div class="riadok-tl">
@@ -302,11 +441,11 @@ const navigacia = (povolene, text = 'Ďalej ➜') => `<div class="riadok-tl">
 
 function krok() {
   hore();
-  if (stav.krok < KRITERIA.length) return krokKriterium(KRITERIA[stav.krok]);
-  if (stav.krok === KRITERIA.length) return krokPocity();
+  if (stav.krok < kriteria().length) return krokKriterium(kriteria()[stav.krok]);
+  if (stav.krok === kriteria().length) return krokPocity();
   return krokCiel();
 }
-function spat() { if (stav.krok === 0) uvod(); else { stav.krok--; krok(); } }
+function spat() { if (stav.krok === 0) vyberTemy(); else { stav.krok--; krok(); } }
 function dalej() { stav.krok++; krok(); }
 
 function widget(k, h) {
@@ -372,7 +511,7 @@ function krokPocity() {
   app.innerHTML = `
   <div class="karta">
     ${hlavickaKroku('Pocity a stratégie')}
-    <div class="krit-text">Aké počasie najlepšie opisuje tvoj pocit z tohto celku?</div>
+    <div class="krit-text">Aké počasie najlepšie opisuje tvoj pocit z tejto témy?</div>
     <div class="pocasie">${POCASIE.map(p => `<button class="pocasie-btn ${stav.pocit === p.h ? 'vybrana' : ''}" data-h="${p.h}"><span class="ikona">${p.ikona}</span><b>${p.nazov}</b><span>${esc(p.text)}</span></button>`).join('')}</div>
     <label>Čo ti pri učení pomohlo? <span style="font-weight:400">(môžeš vybrať viac)</span></label>
     <div class="cipy">${POMOHLO.map((p, i) => `<button class="cip ${stav.pomohlo.includes(p) ? 'vybrany' : ''}" data-i="${i}">${esc(p)}</button>`).join('')}</div>
@@ -396,7 +535,7 @@ function krokPocity() {
 }
 
 function krokCiel() {
-  const zoradene = [...KRITERIA].sort((a, b) => (stav.hodnotenia[kluc(a)] || 0) - (stav.hodnotenia[kluc(b)] || 0));
+  const zoradene = [...kriteria()].sort((a, b) => (stav.hodnotenia[kluc(a)] || 0) - (stav.hodnotenia[kluc(b)] || 0));
   app.innerHTML = `
   <div class="karta">
     ${hlavickaKroku('Tvoj cieľ')}
@@ -405,7 +544,7 @@ function krokCiel() {
     <div class="ciele">${zoradene.map(k => { const h = stav.hodnotenia[kluc(k)]; return `
       <button class="ciel-btn ${stav.ciel === kluc(k) ? 'vybrana' : ''}" data-k="${esc(kluc(k))}"><span class="bodka" style="background:${FARBY[h]}"></span>${esc(k.nazov)}</button>`; }).join('')}</div>
     <label for="ako">Ako to urobíš? <span style="font-weight:400">(nepovinné)</span></label>
-    <textarea id="ako" rows="2" maxlength="300" placeholder="napr. Do piatka si zopakujem obrázok bunky a popíšem ho bez učebnice.">${esc(stav.cielAko)}</textarea>
+    <textarea id="ako" rows="2" maxlength="300" placeholder="napr. Do piatka si to zopakujem a vysvetlím spolužiakovi.">${esc(stav.cielAko)}</textarea>
     <label for="otazka">Na čo by si sa chcel(a) opýtať učiteľa? <span style="font-weight:400">(nepovinné)</span></label>
     <textarea id="otazka" rows="2" maxlength="500">${esc(stav.otazka)}</textarea>
     ${navigacia(stav.ciel, 'Zobraziť výsledok ✨')}
@@ -425,6 +564,7 @@ function zaznamZoStavu() {
   const cisti = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v).trim().slice(0, 300)]).filter(([, v]) => v));
   return {
     vytvorene: new Date().toISOString(),
+    tema: stav.tema.id, celok: celokTemy(stav.tema),
     hodnotenia: { ...stav.hodnotenia },
     celkovy_pocit: stav.pocit,
     otazka: stav.otazka.trim().slice(0, 500),
@@ -445,9 +585,12 @@ function textUrovne(k, z) {
   return (k.urovne || [])[h - 1] || (SKALA.find(s => s.h === h) || {}).text || '';
 }
 function vysledokHTML(z, predosly) {
+  const tema = temaZaznamu(z);
+  if (!tema) return '<div class="info">Táto téma už v aplikácii nie je, preto sa výsledok nedá zobraziť.</div>';
   const dop = z.doplnky || {};
-  const zoradene = KRITERIA.filter(k => z.hodnotenia[kluc(k)]).sort((a, b) => z.hodnotenia[kluc(a)] - z.hodnotenia[kluc(b)]);
-  const ciel = krit(dop.ciel);
+  const krity = tema.kriteria.filter(k => z.hodnotenia[kluc(k)]);
+  const zoradene = [...krity].sort((a, b) => z.hodnotenia[kluc(a)] - z.hodnotenia[kluc(b)]);
+  const ciel = krit(tema, dop.ciel);
   const p = pocasie(z.celkovy_pocit);
   const zmena = k => {
     if (!predosly || !predosly.hodnotenia[kluc(k)]) return '';
@@ -457,16 +600,16 @@ function vysledokHTML(z, predosly) {
   return `
     ${ciel ? `<div class="ciel-karta">🎯 <b>Tvoj cieľ:</b> ${esc(ciel.nazov)}${dop.ciel_ako ? `<div>${esc(dop.ciel_ako)}</div>` : ''}</div>` : ''}
     <h2>Prehľad${predosly ? ' <span class="pomoc" style="font-weight:600">▲▼ zmena oproti predchádzajúcemu vyplneniu</span>' : ''}</h2>
-    ${KRITERIA.filter(k => z.hodnotenia[kluc(k)]).map(k => `<div class="prehlad-riadok"><span class="bodka velka" style="background:${FARBY[z.hodnotenia[kluc(k)]]}"></span>
+    ${krity.map(k => `<div class="prehlad-riadok"><span class="bodka velka" style="background:${FARBY[z.hodnotenia[kluc(k)]]}"></span>
       <span><b>${esc(k.nazov)}</b>${zmena(k)}<br><span class="pomoc">${esc(textUrovne(k, z))}</span></span></div>`).join('')}
-    ${p ? `<div class="prehlad-riadok"><span class="smajl">${p.ikona}</span><span><b>Pocit z celku: ${esc(p.nazov)}</b><br><span class="pomoc">${esc(p.text)}</span></span></div>` : ''}
+    ${p ? `<div class="prehlad-riadok"><span class="smajl">${p.ikona}</span><span><b>Pocit z témy: ${esc(p.nazov)}</b><br><span class="pomoc">${esc(p.text)}</span></span></div>` : ''}
     <h2>Na čo sa zamerať</h2>
     ${zoradene.map(k => {
       const h = z.hodnotenia[kluc(k)];
       const nadpis = h === 1 ? 'Zameraj sa na:' : h === 2 ? 'Ešte potrénuj:' : 'Darí sa ti:';
       return `<div class="rada h${h}"><b>${nadpis} ${esc(k.nazov)}</b>${esc(h === 1 ? k.rada1 : h === 2 ? k.rada2 : k.pochvala)}</div>`;
     }).join('')}
-    ${Object.keys(dop.dokazy || {}).length ? `<h2>Tvoje dôkazy</h2>${Object.entries(dop.dokazy).map(([kl, t]) => `<div class="otazka-karta"><small>${esc((krit(kl) || {}).dokaz || kl)}</small><div>${esc(t)}</div></div>`).join('')}` : ''}
+    ${Object.keys(dop.dokazy || {}).length ? `<h2>Tvoje dôkazy</h2>${Object.entries(dop.dokazy).map(([kl, t]) => `<div class="otazka-karta"><small>${esc((krit(tema, kl) || {}).dokaz || kl)}</small><div>${esc(t)}</div></div>`).join('')}` : ''}
     ${(dop.pomohlo || []).length ? `<h2>Čo ti pomáha</h2><div class="cipy">${dop.pomohlo.map(x => `<span class="cip vybrany">${esc(x)}</span>`).join('')}</div>` : ''}
     ${dop.najtazsie ? `<div class="info"><b>Najťažšie ti išlo:</b> ${esc(dop.najtazsie)}</div>` : ''}
     ${z.otazka ? `<div class="info"><b>Tvoja otázka pre učiteľa:</b> ${esc(z.otazka)}</div>` : ''}`;
@@ -476,16 +619,16 @@ function vysledokNovy() {
   hore();
   app.innerHTML = `
   <div class="karta">
-    <span class="stitok">${esc(CELOK)}</span>
+    <span class="stitok">${esc(stav.tema.predmet)} · ${esc(stav.tema.nazov)}</span>
     <h1>Tvoj výsledok 🎉</h1>
     <div id="stav-odoslania" class="info">Odosielam…</div>
     ${vysledokHTML(stav.zaznam, null)}
     <div class="riadok-tl">
-      <button class="btn btn-druhe" id="znova">🔄 Začať znova</button>
+      <button class="btn btn-druhe" id="znova">🔄 Vybrať inú tému</button>
       <button class="btn btn-druhe" id="historia">📚 Moje výsledky</button>
     </div>
   </div>`;
-  document.getElementById('znova').onclick = () => uvod();
+  document.getElementById('znova').onclick = vyberTemy;
   document.getElementById('historia').onclick = historia;
   odoslat();
 }
@@ -499,7 +642,7 @@ async function odoslat() {
     if (!db) throw new Error('Pripojenie nie je dostupné.');
     const z = stav.zaznam;
     const { error } = await db.from('sebahodnotenia').insert({
-      trieda: stav.trieda, kod_ziaka: stav.kod, celok: CELOK,
+      trieda: stav.trieda, kod_ziaka: stav.kod, tema: z.tema, celok: z.celok,
       hodnotenia: z.hodnotenia, celkovy_pocit: z.celkovy_pocit, otazka: z.otazka, doplnky: z.doplnky,
     });
     if (error) throw error;
@@ -507,13 +650,15 @@ async function odoslat() {
     box.className = 'ok'; box.textContent = '✔ Odpovede boli odoslané učiteľovi. Nájdeš ich aj v časti Moje výsledky.';
   } catch (e) {
     console.error(e);
+    const zatvorena = String(e && e.message || '').includes('nie je otvorená');
     box.className = 'chyba';
-    box.innerHTML = 'Odoslanie sa nepodarilo. Skontroluj pripojenie na internet. <button class="btn btn-maly btn-druhe" id="znovu-odoslat">Skúsiť znova</button>';
-    document.getElementById('znovu-odoslat').onclick = odoslat;
+    box.innerHTML = (zatvorena ? 'Táto téma už nie je otvorená, odpovede sa nedajú odoslať.' : 'Odoslanie sa nepodarilo. Skontroluj pripojenie na internet.') +
+      (zatvorena ? '' : ' <button class="btn btn-maly btn-druhe" id="znovu-odoslat">Skúsiť znova</button>');
+    const t = document.getElementById('znovu-odoslat'); if (t) t.onclick = odoslat;
   }
 }
 
-/* história žiaka */
+/* história žiaka – všetky témy pod jeho kódom */
 let mojeZaznamy = [];
 async function historia() {
   hore();
@@ -522,36 +667,39 @@ async function historia() {
   let chyba = '';
   try {
     if (!db) throw new Error('Pripojenie nie je dostupné.');
-    const { data: d, error } = await db.rpc('moje_sebahodnotenia', { p_trieda: stav.trieda, p_kod: stav.kod, p_celok: CELOK });
+    const { data: d, error } = await db.rpc('moje_sebahodnotenia', { p_kod: stav.kod });
     if (error) throw error;
-    mojeZaznamy = d || [];
+    mojeZaznamy = (d || []).filter(z => temaZaznamu(z));
   } catch (e) { console.error(e); chyba = 'Výsledky sa nepodarilo načítať. Skontroluj pripojenie na internet.'; mojeZaznamy = []; }
+  const skupiny = new Map();
+  mojeZaznamy.forEach((z, i) => { const t = temaZaznamu(z); if (!skupiny.has(t.id)) skupiny.set(t.id, []); skupiny.get(t.id).push(i); });
   app.innerHTML = `
   <div class="karta">
-    <span class="stitok">${esc(stav.trieda)} · ${esc(stav.kod)}</span>
+    <span class="stitok">${esc(stav.kod)} · ${esc(stav.trieda)}</span>
     <h1>Moje výsledky 📚</h1>
-    <p class="pomoc">${esc(CELOK)}</p>
-    ${chyba ? `<div class="chyba">${esc(chyba)}</div>` : !mojeZaznamy.length ? `<div class="info">Pod kódom ${esc(stav.kod)} v triede ${esc(stav.trieda)} zatiaľ nemáš žiadne vyplnenie. Skontroluj kód a triedu.</div>` : ''}
-    ${mojeZaznamy.map((z, i) => { const c = krit((z.doplnky || {}).ciel); return `
-      <button class="historia-polozka" data-i="${i}">
-        <span><b>${datum(z.vytvorene)}</b>${i === 0 ? ' <span class="stitok" style="font-size:.72rem;padding:2px 8px">najnovšie</span>' : ''}<br>
-        <span class="pomoc">${c ? '🎯 ' + esc(c.nazov) : ''}</span></span>
-        <span class="mini">${KRITERIA.map(k => `<i style="background:${FARBY[z.hodnotenia[kluc(k)]] || '#EEE'}"></i>`).join('')}</span>
-      </button>`; }).join('')}
-    <div class="riadok-tl"><button class="btn btn-druhe" id="spat">⬅ Späť</button><button class="btn btn-hlavne" id="zacat">Vyplniť znova ➜</button></div>
+    ${chyba ? `<div class="chyba">${esc(chyba)}</div>` : !mojeZaznamy.length ? `<div class="info">Pod kódom ${esc(stav.kod)} zatiaľ nemáš žiadne vyplnenie.</div>` : ''}
+    ${[...skupiny.entries()].map(([id, idx]) => { const t = temaPodlaId(id); return `
+      <h2>${IKONY_PREDMETOV[t.predmet] || '📘'} ${esc(t.nazov)} <span class="pomoc" style="font-weight:600">${esc(t.predmet)}, ${esc(t.rocnik)}</span></h2>
+      ${idx.map((i, poradie) => { const z = mojeZaznamy[i]; const c = krit(t, (z.doplnky || {}).ciel); return `
+        <button class="historia-polozka" data-i="${i}">
+          <span><b>${datum(z.vytvorene)}</b>${poradie === 0 ? ' <span class="stitok" style="font-size:.72rem;padding:2px 8px">najnovšie</span>' : ''}<br>
+          <span class="pomoc">${c ? '🎯 ' + esc(c.nazov) : ''}</span></span>
+          <span class="mini">${t.kriteria.map(k => `<i style="background:${FARBY[z.hodnotenia[kluc(k)]] || '#EEE'}"></i>`).join('')}</span>
+        </button>`; }).join('')}`; }).join('')}
+    <div class="riadok-tl"><button class="btn btn-druhe" id="spat">⬅ Späť na výber témy</button></div>
   </div>`;
   app.querySelectorAll('.historia-polozka').forEach(b => b.onclick = () => historiaDetail(Number(b.dataset.i)));
-  document.getElementById('spat').onclick = () => uvod();
-  document.getElementById('zacat').onclick = () => { novyStav(); krok(); };
+  document.getElementById('spat').onclick = vyberTemy;
 }
 
 function historiaDetail(i) {
   hore();
-  const z = mojeZaznamy[i], predosly = mojeZaznamy[i + 1] || null;
+  const z = mojeZaznamy[i], t = temaZaznamu(z);
+  const predosly = mojeZaznamy.slice(i + 1).find(x => temaZaznamu(x) === t) || null;
   app.innerHTML = `
   <div class="karta">
     <span class="stitok">${datum(z.vytvorene)}</span>
-    <h1>Môj výsledok</h1>
+    <h1>${esc(t.nazov)}</h1>
     ${vysledokHTML(z, predosly)}
     <div class="riadok-tl"><button class="btn btn-druhe" id="spat">⬅ Späť na zoznam</button></div>
   </div>`;
@@ -559,7 +707,7 @@ function historiaDetail(i) {
 }
 
 /* ---------------- UČITEĽSKÁ SEKCIA ---------------- */
-let data = [];
+let data = [], temyStav = {}, kody = [];
 const uc = { trieda: '', celok: '', tab: 'prehlad' };
 
 async function ucitelVstup() {
@@ -594,10 +742,16 @@ function prihlasenie(chyba = '') {
 async function nacitaj() {
   obal.classList.add('siroky');
   app.innerHTML = '<div class="karta"><h1>Načítavam odpovede…</h1></div>';
-  const { data: rows, error } = await db.from('sebahodnotenia').select('*').order('vytvorene', { ascending: true });
+  const [{ data: rows, error }, { data: ts }, { data: kd }] = await Promise.all([
+    db.from('sebahodnotenia').select('*').order('vytvorene', { ascending: true }),
+    db.from('temy_stav').select('*'),
+    db.from('kody').select('*').order('kod'),
+  ]);
   if (error) { app.innerHTML = `<div class="karta"><div class="chyba">Odpovede sa nepodarilo načítať: ${esc(error.message)}</div></div>`; return; }
   data = rows || [];
-  if (!uc.celok) uc.celok = data.some(r => r.celok === CELOK) ? CELOK : (data[0] && data[0].celok) || '';
+  temyStav = Object.fromEntries((ts || []).map(t => [t.tema, t.otvorena]));
+  kody = kd || [];
+  if (!uc.celok) uc.celok = (data.length && data[data.length - 1].celok) || celokTemy(TEMY[0]);
   dashboard();
 }
 
@@ -625,7 +779,7 @@ function statistika(rows) {
   const pomohlo = spocitaj(posledne.flatMap(r => dop(r).pomohlo || []));
   const ciele = spocitaj(posledne.map(r => dop(r).ciel).filter(Boolean));
   const sDoplnkami = posledne.filter(r => r.doplnky);
-  const zoznamy = KRITERIA.filter(k => k.typ === 'zoznam').map(k => ({
+  const zoznamy = ((temaPodlaCelku(uc.celok) || {}).kriteria || []).filter(k => k.typ === 'zoznam').map(k => ({
     k: kluc(k), n: sDoplnkami.filter(r => r.hodnotenia[kluc(k)]).length,
     polozky: k.polozky.map(pol => [pol, sDoplnkami.filter(r => ((dop(r).zaskrtnute || {})[kluc(k)] || []).includes(pol)).length]),
   })).filter(z => z.n);
@@ -663,7 +817,7 @@ function dashboard() {
   const rows = filtrovane();
   const st = statistika(rows);
   const triedy = [...new Set(data.map(r => r.trieda))].sort();
-  const celky = [...new Set(data.map(r => r.celok))].sort();
+  const celky = [...new Set([...TEMY.map(celokTemy), ...data.map(r => r.celok)])];
   app.innerHTML = `
   <div class="karta">
     <div class="hlavicka-uc">
@@ -690,10 +844,10 @@ function dashboard() {
     </div>
     <div id="ex-stav"></div>
     <div class="karty-tab">
-      ${[['prehlad', 'Prehľad triedy'], ['progres', 'Progres žiakov'], ['odpovede', 'Všetky odpovede'], ['texty', 'Texty a ciele']]
+      ${[['prehlad', 'Prehľad triedy'], ['progres', 'Progres žiakov'], ['odpovede', 'Všetky odpovede'], ['texty', 'Texty a ciele'], ['temy', '📖 Témy'], ['kody', '🔑 Kódy žiakov']]
         .map(([id, n]) => `<button class="tab ${uc.tab === id ? 'aktivna' : ''}" data-tab="${id}">${n}</button>`).join('')}
     </div>
-    <div id="obsah-tab">${rows.length ? obsahTab(rows, st) : '<div class="info">Zatiaľ tu nie sú žiadne odpovede. Ak by tu mali byť, overte, či je váš e-mail v zozname učiteľov v databáze.</div>'}</div>
+    <div id="obsah-tab">${uc.tab === 'temy' ? temyHTML() : uc.tab === 'kody' ? kodyHTML() : rows.length ? obsahTab(rows, st) : '<div class="info">Zatiaľ tu nie sú žiadne odpovede. Ak by tu mali byť, overte, či je váš e-mail v zozname učiteľov v databáze.</div>'}</div>
   </div>`;
   document.getElementById('f-celok').onchange = e => { uc.celok = e.target.value; dashboard(); };
   document.getElementById('f-trieda').onchange = e => { uc.trieda = e.target.value; dashboard(); };
@@ -704,6 +858,72 @@ function dashboard() {
   document.getElementById('ex-pdf').onclick = () => exportuj('pdf');
   document.getElementById('ex-csv').onclick = () => exportuj('csv');
   if (uc.tab === 'odpovede' && rows.length) nastavMazanie(rows);
+  if (uc.tab === 'temy') nastavTemy();
+  if (uc.tab === 'kody') nastavKody();
+}
+
+/* témy – otváranie a zatváranie */
+function temyHTML() {
+  const predmety = [...new Set(TEMY.map(t => t.predmet))];
+  return `<p class="pomoc">Žiaci vidia iba otvorené témy. Do zatvorenej témy sa odpovede nedajú odoslať.</p>` +
+    predmety.map(p => `<h2>${IKONY_PREDMETOV[p] || '📘'} ${esc(p)}</h2>` + TEMY.filter(t => t.predmet === p).map(t => {
+      const n = data.filter(r => r.tema === t.id || r.celok === celokTemy(t)).length;
+      const zap = !!temyStav[t.id];
+      return `<div class="tema-riadok"><span><b>${esc(t.nazov)}</b><br><span class="pomoc">${esc(t.rocnik)} · kritérií: ${t.kriteria.length} · vyplnení: ${n}</span></span>
+        <button class="prepinac ${zap ? 'zap' : 'vyp'}" data-tema="${esc(t.id)}">${zap ? '🟢 Otvorená' : '⚪ Zatvorená'}</button></div>`;
+    }).join('')).join('');
+}
+function nastavTemy() {
+  app.querySelectorAll('[data-tema]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.tema, nova = !temyStav[id];
+    b.disabled = true; b.textContent = 'Ukladám…';
+    const { error } = await db.from('temy_stav').upsert({ tema: id, otvorena: nova });
+    if (error) { document.getElementById('ex-stav').innerHTML = `<div class="chyba">Zmenu sa nepodarilo uložiť: ${esc(error.message)}</div>`; b.disabled = false; return; }
+    temyStav[id] = nova; dashboard();
+  });
+}
+
+/* kódy žiakov */
+function kodyHTML() {
+  const triedy = [...new Set(kody.map(k => k.trieda))].sort((a, b) => a.localeCompare(b, 'sk', { numeric: true }));
+  return `<h2>Nahrať kódy</h2>
+    <p class="pomoc">V Exceli označte dva stĺpce <b>Kód žiaka</b> a <b>Trieda</b> (bez hlavičky alebo s ňou), skopírujte ich a vložte sem. Každý riadok: kód a trieda. Existujúci kód dostane novú triedu.</p>
+    <textarea id="kody-vstup" rows="6" placeholder="UGZ-67	7.A&#10;YTW-65	7.A&#10;DSZ-89	7.B"></textarea>
+    <div class="riadok-tl" style="margin-top:10px"><span></span><button class="btn btn-maly btn-hlavne" id="kody-nahrat">⬆ Nahrať kódy</button></div>
+    <h2>Kódy podľa tried <span class="pomoc" style="font-weight:600">spolu ${kody.length}</span></h2>
+    ${triedy.length ? triedy.map(t => { const kk = kody.filter(k => k.trieda === t); return `
+      <details class="kody-trieda"><summary><span>${esc(t)} <span class="pomoc">(${kk.length})</span></span>
+        <button class="btn btn-maly btn-zmaz" data-zmaz-triedu="${esc(t)}">🗑 Zmazať kódy triedy</button></summary>
+        <div class="kody-zoznam">${kk.map(k => `<span>${esc(k.kod)}</span>`).join('')}</div></details>`; }).join('')
+      : '<div class="info">Zatiaľ nie sú nahrané žiadne kódy.</div>'}`;
+}
+function nastavKody() {
+  const box = () => document.getElementById('ex-stav');
+  document.getElementById('kody-nahrat').onclick = async () => {
+    const riadky = document.getElementById('kody-vstup').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    const zaznamy = new Map(); let preskocene = 0;
+    riadky.forEach(rd => {
+      const [k, t] = rd.split(/\t|;|,/).map(x => (x || '').trim());
+      const kod = normKod(k);
+      if (!KOD_TVAR.test(kod) || !t) { preskocene++; return; }
+      zaznamy.set(kod, { kod, trieda: t.slice(0, 20) });
+    });
+    if (!zaznamy.size) { box().innerHTML = '<div class="chyba">Nenašla som žiadny riadok s platným kódom a triedou.</div>'; return; }
+    box().innerHTML = '<div class="info">Nahrávam kódy…</div>';
+    const { error } = await db.from('kody').upsert([...zaznamy.values()]);
+    if (error) { box().innerHTML = `<div class="chyba">Kódy sa nepodarilo nahrať: ${esc(error.message)}</div>`; return; }
+    await nacitaj();
+    box().innerHTML = `<div class="ok">✔ Nahraných kódov: ${zaznamy.size}.${preskocene ? ` Preskočené riadky (hlavička alebo bez triedy): ${preskocene}.` : ''}</div>`;
+  };
+  app.querySelectorAll('[data-zmaz-triedu]').forEach(b => b.onclick = async e => {
+    e.preventDefault();
+    const t = b.dataset.zmazTriedu, n = kody.filter(k => k.trieda === t).length;
+    if (!confirm(`Naozaj chcete zmazať všetky kódy triedy ${t} (${n})?\n\nŽiaci s týmito kódmi sa potom neprihlásia. Ich doterajšie odpovede zostanú.`)) return;
+    const { error } = await db.from('kody').delete().eq('trieda', t);
+    if (error) { box().innerHTML = `<div class="chyba">Mazanie sa nepodarilo: ${esc(error.message)}</div>`; return; }
+    await nacitaj();
+    box().innerHTML = `<div class="ok">✔ Kódy triedy ${esc(t)} boli zmazané.</div>`;
+  });
 }
 
 function nastavMazanie(rows) {
@@ -838,8 +1058,9 @@ async function exportuj(typ) {
 function exportCSV(rows) {
   const krit = kriteriaZDat(rows);
   const bunka = v => { const s = String(v ?? ''); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const zozn = KRITERIA.filter(k => k.typ === 'zoznam').map(kluc).filter(k => krit.includes(k));
-  const dok = KRITERIA.filter(k => k.dokaz).map(kluc).filter(k => krit.includes(k));
+  const KT = (temaPodlaCelku(uc.celok) || {}).kriteria || [];
+  const zozn = KT.filter(k => k.typ === 'zoznam').map(kluc).filter(k => krit.includes(k));
+  const dok = KT.filter(k => k.dokaz).map(kluc).filter(k => krit.includes(k));
   const d = r => r.doplnky || {};
   const hlav = ['datum', 'trieda', 'kod_ziaka', 'celok', ...krit, 'celkovy_pocit',
     ...zozn.map(k => k + ' – zaškrtnuté'), ...dok.map(k => k + ' – dôkaz'), 'pomohlo', 'najtazsie', 'ciel', 'ciel_ako', 'otazka'];
