@@ -226,10 +226,8 @@
     <div class="logo-bubliny"><span style="background:var(--korall)"></span><span style="background:var(--slnko)"></span><span style="background:var(--tyrkys)"></span><span style="background:var(--fialova)"></span></div>
     <h2 style="margin-top:0">Vstup pre učiteľa</h2>
     <form id="formLogin">
-      <label class="lbl" for="loginEmail" style="margin-top:6px">E-mail</label>
-      <input id="loginEmail" type="email" class="pole" autocomplete="username" required>
-      <label class="lbl" for="loginHeslo">Heslo</label>
-      <input id="loginHeslo" type="password" class="pole" autocomplete="current-password" required>
+      <label class="lbl" for="loginKod" style="margin-top:6px">Učiteľský kód</label>
+      <input id="loginKod" type="password" class="pole" autocomplete="off" placeholder="XXXX-XXXX-XXXX" required>
       <div id="chybaLogin" class="chyba skryte"></div>
       <div style="margin-top:18px;display:flex;gap:10px">
         <button class="btn" type="submit" style="flex:1">Prihlásiť sa</button>
@@ -409,42 +407,46 @@ function rezimUcitel(ano){
   document.body.classList.toggle('ucitel-rezim', ano);
   ukaz($('ziakApp'), !ano);
 }
+let ucitelskyKod = '';
+const KLUC_RELACIE = 'sebahodnotenie_ucitel';
+function ulozKod(k){ try{ k ? sessionStorage.setItem(KLUC_RELACIE, k) : sessionStorage.removeItem(KLUC_RELACIE); }catch(e){} }
+function nacitajUlozenyKod(){ try{ return sessionStorage.getItem(KLUC_RELACIE) || ''; }catch(e){ return ''; } }
+
 $('odkazUcitel').addEventListener('click', async e => {
   e.preventDefault();
   rezimUcitel(true);
-  const { data } = await sb.auth.getSession();
-  if(data.session && await overUcitela()) return spustiUcitela(data.session);
+  const ulozeny = nacitajUlozenyKod();
+  if(ulozeny){
+    const { data } = await sb.rpc('overit_ucitelsky_kod', { p_kod: ulozeny });
+    if(data){ ucitelskyKod = ulozeny; return spustiUcitela(); }
+    ulozKod('');
+  }
   ukaz($('ucitelLogin'), true);
+  $('loginKod').focus();
 });
 $('btnLoginSpat').addEventListener('click', () => { ukaz($('ucitelLogin'), false); rezimUcitel(false); });
-
-async function overUcitela(){
-  const { data, error } = await sb.from('ucitelia').select('email').limit(1);
-  return !error && data && data.length > 0;
-}
 
 $('formLogin').addEventListener('submit', async e => {
   e.preventDefault();
   ukaz($('chybaLogin'), false);
-  const { data, error } = await sb.auth.signInWithPassword({ email: $('loginEmail').value.trim(), password: $('loginHeslo').value });
-  $('loginHeslo').value = '';
-  if(error){ $('chybaLogin').textContent = 'Nesprávny e-mail alebo heslo.'; ukaz($('chybaLogin'), true); return; }
-  if(!await overUcitela()){
-    await sb.auth.signOut();
-    $('chybaLogin').textContent = 'Tento účet nemá učiteľský prístup.'; ukaz($('chybaLogin'), true); return;
-  }
-  spustiUcitela(data.session);
+  const kod = $('loginKod').value.trim();
+  $('loginKod').value = '';
+  const { data, error } = await sb.rpc('overit_ucitelsky_kod', { p_kod: kod });
+  if(error){ $('chybaLogin').textContent = 'Nepodarilo sa spojiť so serverom. Skúste to znova.'; ukaz($('chybaLogin'), true); return; }
+  if(!data){ $('chybaLogin').textContent = 'Nesprávny učiteľský kód.'; ukaz($('chybaLogin'), true); return; }
+  ucitelskyKod = kod; ulozKod(kod);
+  spustiUcitela();
 });
 
-$('btnOdhlasit').addEventListener('click', async () => {
-  await sb.auth.signOut();
+$('btnOdhlasit').addEventListener('click', () => {
+  ucitelskyKod = ''; ulozKod('');
   vsetkyZaznamy = [];
   ukaz($('ucitelApp'), false); rezimUcitel(false);
 });
 
-async function spustiUcitela(session){
+async function spustiUcitela(){
   ukaz($('ucitelLogin'), false); ukaz($('ucitelApp'), true);
-  $('ucitelMeta').textContent = 'Prihlásená: ' + (session?.user?.email || '');
+  $('ucitelMeta').textContent = 'Učiteľský prístup';
   await nacitajData();
 }
 $('btnObnovit').addEventListener('click', nacitajData);
@@ -453,7 +455,7 @@ async function nacitajData(){
   $('tabPrehlad').innerHTML = '<div class="prazdne">Načítavam…</div>';
   let vsetko = [], od = 0;
   while(true){
-    const { data, error } = await sb.from('sebahodnotenia').select('*').order('vytvorene', {ascending:true}).range(od, od+999);
+    const { data, error } = await sb.rpc('nacitaj_sebahodnotenia', { p_kod: ucitelskyKod }).order('vytvorene', {ascending:true}).range(od, od+999);
     if(error){ $('tabPrehlad').innerHTML = '<div class="prazdne">Údaje sa nepodarilo načítať.</div>'; return; }
     vsetko = vsetko.concat(data);
     if(data.length < 1000) break;
